@@ -301,6 +301,78 @@ npm run deploy:redirect
 - [ ] TTS 청취 품질 평가(MOS)
 - [ ] 로컬 및 웹 서비스 통합 테스트
 
+## 11. 기술 구조 및 모델 선정 Q&A
+
+### Q1. 웹과 로컬 환경을 분리한 이유는 무엇인가요?
+
+웹과 로컬 환경의 실행 목적과 자원 활용 방식이 다르기 때문입니다.
+
+- **웹 환경:** Cloudflare 인프라를 활용해 별도의 모델 설치 없이 서비스를 이용할 수 있도록 구성했습니다.
+- **로컬 환경:** 개인 PC에서 모델을 직접 실행하고, 모델 교체 및 하드웨어별 추론 성능을 검증할 수 있도록 구성했습니다.
+
+이를 통해 서비스 접근성과 모델 실험의 유연성을 확보하고자 했습니다.
+
+### Q2. 웹에서 27B 규모의 모델을 어떻게 사용하나요?
+
+27B 모델을 직접 서버에 설치한 것이 아니라 Cloudflare Workers AI에서 제공하는 사전 호스팅 모델을 API 방식으로 호출합니다.
+
+- Cloudflare Workers: 백엔드 JavaScript 코드 실행
+- Cloudflare Workers AI: AI 모델 추론 서비스
+- Qwen 3.8 27B: 실제 언어 모델
+
+모델 가중치와 GPU 메모리를 직접 관리하지 않고 Cloudflare 인프라를 활용해 추론 결과를 전달받습니다.
+
+### Q3. Cloudflare Workers AI에도 GPU가 있나요?
+
+Cloudflare Workers AI는 Cloudflare의 GPU 인프라를 활용하는 서버리스 AI 추론 플랫폼입니다.
+
+개발자가 GPU 서버를 직접 구축하거나 관리하지 않아도 클라우드에서 모델 추론을 수행할 수 있습니다.
+
+### Q4. 27B 모델은 너무 크지 않나요?
+
+27B는 비교적 큰 모델이지만 웹 환경에서는 Cloudflare의 추론 인프라를 활용하므로 개인 PC의 메모리나 GPU 자원에 대한 부담이 없습니다.
+
+웹에서는 상대적으로 큰 모델을 활용하고, 로컬에서는 Qwen3 4B를 사용해 실행 자원과 모델 규모 사이의 균형을 고려했습니다.
+
+다만 모델 규모가 커질수록 추론 비용과 지연 시간이 증가할 수 있으므로 실제 사용량과 응답 속도를 고려해야 합니다.
+
+### Q5. AI 모델을 선정한 기준은 무엇인가요?
+
+모델별 역할과 실행 환경을 고려해 다음 기준으로 선정했습니다.
+
+- 한국어 지원 여부
+- 모델 크기 및 메모리 요구량
+- 추론 속도와 처리 효율
+- 음성 인식 및 합성 품질
+- 로컬 실행 및 하드웨어 호환성
+- 라이선스 및 배포 가능 여부
+
+웹에서는 서비스 품질과 접근성을, 로컬에서는 자원 효율성과 모델 실험 가능성을 중점적으로 고려했습니다.
+
+### Q6. 로컬 모델은 GPU 없이도 실행할 수 있나요?
+
+가능합니다. 모델과 추론 엔진이 지원하는 경우 CPU를 이용한 실행이 가능합니다.
+
+향후 CUDA 및 Apple Silicon MPS 지원을 추가하고, 실행 환경에 따라 GPU를 자동 선택하거나 CPU로 대체하는 구조를 목표로 하고 있습니다.
+
+### Q7. 웹과 로컬에서 동일한 모델을 사용하나요?
+
+현재는 실행 환경에 따라 서로 다른 모델을 사용합니다.
+
+웹은 Cloudflare Workers AI에서 제공하는 모델을 사용하고, 로컬은 개인 PC에서 실행할 수 있는 상대적으로 작은 모델을 사용합니다.
+
+이를 통해 각 환경에 적합한 모델을 선택할 수 있도록 구성했습니다.
+
+---
+
+**참고 자료**
+
+- [Cloudflare Workers 공식 문서](https://developers.cloudflare.com/workers/)
+- [Cloudflare Workers AI 공식 문서](https://developers.cloudflare.com/workers-ai/)
+- [Qwen 공식 GitHub](https://github.com/QwenLM)
+- [Whisper 공식 GitHub](https://github.com/openai/whisper)
+- [Supertonic 공식 GitHub](https://github.com/supertone-inc/supertonic)
+
 ---
 
 **Breeze — 자연스러운 한국어 음성 AI 도우미**
