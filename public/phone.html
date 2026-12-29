@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f8f9ff">
+  <meta name="robots" content="noindex">
+  <title>Breeze · 휴대폰 마이크</title>
+  <link rel="icon" href="/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/phone.js"></script>
+</head>
+<body class="phone-page">
+  <header>
+    <div class="brand"><img src="/mark.svg" width="34" height="34" alt="">Breeze</div>
+    <div id="connection">연결 중</div>
+  </header>
+  <main>
+    <h1>휴대폰 마이크</h1>
+    <p id="phone-status" role="status">PC에 연결하고 있어요…</p>
+    <button id="record" aria-label="녹음 시작" disabled>
+      <svg viewBox="0 0 24 24"><g class="start"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2m-7 9v3"/></g><rect class="stop" x="5" y="5" width="14" height="14" rx="3" fill="currentColor"/></svg>
+    </button>
+    <div id="record-label">잠시만 기다려 주세요</div>
+    <p id="phone-text"></p>
+  </main>
+  <footer>
+    <button id="leave">연결 해제</button>
+    <small>녹음한 음성은 Cloudflare에서 글로 변환됩니다.<br>인식한 질문을 연결된 PC에 보냅니다.</small>
+  </footer>
+</body>
+</html>

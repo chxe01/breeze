@@ -1,0 +1,21 @@
+{
+  "name": "breeze",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "scripts": {
+    "dev": "wrangler dev",
+    "test": "node --test",
+    "deploy": "wrangler deploy",
+    "deploy:redirect": "wrangler deploy --config wrangler.redirect.jsonc"
+  },
+  "devDependencies": {
+    "jsqr": "1.4.0",
+    "wrangler": "4.177.0"
+  },
+  "dependencies": {
+    "uqr": "0.1.3"
+  }
+}

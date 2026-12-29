@@ -1,0 +1,9 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "voice-ai-ko",
+  "main": "redirect.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "services": [{ "binding": "BREEZE", "service": "breeze" }]
+}

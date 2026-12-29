@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f8f9ff">
+  <title>Breeze · 한국어 음성 AI</title>
+  <link rel="icon" href="mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header>
+    <div class="brand"><img src="mark.svg" width="34" height="34" alt="">Breeze<span>한국어 음성 AI</span></div>
+    <div class="actions">
+      <button id="pair" aria-haspopup="dialog" title="휴대폰 마이크 연결 및 관리">
+        <svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18.5h2"/></svg>
+        <span>휴대폰 마이크</span>
+      </button>
+      <button id="sound" aria-pressed="true" title="음성 답변 켜기 또는 끄기">
+        <svg viewBox="0 0 24 24"><path d="M11 4 5 9H2v6h3l6 5z"/><path class="on" d="M15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/><path class="off" d="m16 10 5 5m0-5-5 5"/></svg>
+        <span>답변 읽기</span>
+      </button>
+      <button id="clear" aria-label="새 대화" title="새 대화">
+        <svg viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7m-2-7V5m0 6h6"/></svg>
+        <span>새 대화</span>
+      </button>
+    </div>
+  </header>
+  <main>
+    <section id="welcome">
+      <canvas width="1100" height="390" aria-hidden="true"></canvas>
+      <h1>무엇이 궁금하세요?</h1>
+      <p>마이크를 누르고 말씀하거나 글로 질문해 보세요.</p>
+      <div class="examples">
+        <button>서울 날씨</button>
+        <button>부산 미세먼지</button>
+        <button>제주 일몰</button>
+        <button>뉴욕 지금 몇 시야?</button>
+        <button>3분 타이머</button>
+        <button>125 × 8</button>
+      </div>
+    </section>
+    <section id="chat" aria-label="대화" role="log" hidden></section>
+  </main>
+  <footer>
+    <div id="timer" hidden>
+      <span>타이머</span><strong role="timer"></strong>
+      <button class="toggle">일시 정지</button><button class="cancel">취소</button>
+    </div>
+    <div id="status" role="status" aria-live="polite"></div>
+    <form>
+      <input type="text" id="question" placeholder="질문을 입력하세요" aria-label="질문" maxlength="500" autocomplete="off" enterkeyhint="send">
+      <button id="send" title="질문 보내기" aria-label="질문 보내기" disabled>
+        <svg viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7"/></svg>
+      </button>
+      <button id="mic" type="button" aria-label="녹음 시작" title="녹음 시작 (최대 30초)">
+        <svg viewBox="0 0 24 24"><g class="start"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2m-7 9v3"/></g><rect class="stop" x="5" y="5" width="14" height="14" rx="3" fill="currentColor"/><g class="mobile"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></g></svg>
+      </button>
+    </form>
+    <small>음성 인식과 일반 대화는 Cloudflare Workers AI가 처리합니다.</small>
+  </footer>
+  <dialog id="pair-dialog" aria-labelledby="pair-title" aria-describedby="pair-detail">
+    <button id="pair-dismiss" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+    <h2 id="pair-title">휴대폰 마이크 연결</h2>
+    <p id="pair-detail" role="status"></p>
+    <canvas id="qr" hidden aria-label="휴대폰 연결용 QR 코드"></canvas>
+    <div id="countdown"></div>
+    <div class="pair-buttons">
+      <button id="pair-action">취소</button>
+      <button id="pair-renew" hidden>새 QR 만들기</button>
+    </div>
+  </dialog>
+</body>
+</html>
