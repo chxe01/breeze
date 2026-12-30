@@ -6,6 +6,18 @@ PC에 마이크가 없는 경우 휴대폰을 QR 코드로 연결하여 음성�
 
 [Breeze 실행하기](https://breeze.voice-ai-ko.workers.dev/) · [GitHub 저장소](https://github.com/chxe01/breeze)
 
+![Breeze 첫 화면. 예시 질문과 웹 검색, 텍스트 입력, 마이크 버튼이 보입니다.](docs/screenshots/home.png)
+
+마이크를 눌러 질문하거나 아래 입력창에 글을 써 보세요. **서울 날씨**나 **3분 타이머**처럼
+첫 화면에 있는 예시를 누르면 해당 기능을 바로 실행할 수 있습니다.
+
+### 화면으로 보는 사용 예시
+
+| 휴대폰 마이크 | 실시간 날씨 | 웹 검색 |
+| :--- | :--- | :--- |
+| [![PC 연결을 마치고 음성 대화를 시작할 수 있는 휴대폰 화면](docs/screenshots/phone.png)](docs/screenshots/phone.png) | [![서울 날씨 카드와 그 아래에 표시된 한국어 답변](docs/screenshots/weather.png)](docs/screenshots/weather.png) | [![한글날이 10월 9일인 이유를 설명하는 답변과 원문 링크](docs/screenshots/search.png)](docs/screenshots/search.png) |
+| PC에서 **휴대폰 마이크**를 누르고 QR 코드를 스캔하세요. 휴대폰에 **PC 연결됨**이 보이면 마이크를 눌러 말하고 PC에서 답변을 들을 수 있습니다. | “서울 날씨”라고 물으면 기온과 강수 확률을 카드로 보여 줍니다. **7일 예보**를 펼치거나 “내일은?”이라고 이어서 물어보세요. | **웹 검색**을 켜고 “한글날은 왜 10월 9일이야?”라고 물어보세요. 요약 위에 있는 자료 제목을 누르면 원문이 열립니다. |
+
 ---
 
 ## 1. 주요 기능
