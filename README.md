@@ -17,13 +17,13 @@ PC에 마이크가 없는 경우 휴대폰을 QR 코드로 연결하여 음성�
 
 “서울 날씨”라고 물으면 기온과 강수 확률을 카드로 보여 줍니다. **7일 예보**를 펼치거나 “내일은?”이라고 이어서 물어보세요.
 
-![PC 웹에서 조회한 서울 날씨와 카드 아래의 한국어 답변](docs/screenshots/weather.png)
+![PC 웹에서 조회한 서울 날씨와 카드 아래의 한국어 답변](docs/screenshots/desktop-weather.png)
 
 #### 웹 검색
 
 **웹 검색**을 켜고 “한글날은 왜 10월 9일이야?”라고 물어보세요. 요약 위에 있는 자료 제목을 누르면 원문이 열립니다.
 
-![PC 웹에서 확인한 한글날 관련 원문 링크와 답변](docs/screenshots/search.png)
+![PC 웹에서 확인한 한글날 관련 원문 링크와 답변](docs/screenshots/desktop-search.png)
 
 #### 휴대폰 마이크
 
