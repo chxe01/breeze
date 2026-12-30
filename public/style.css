@@ -37,6 +37,13 @@ p { color: var(--muted); margin: 0; word-break: keep-all }
 .assistant { background: url(mark.svg) no-repeat 0 1px / 30px; padding-left: 44px; margin: 0 0 32px; line-height: 1.85 }
 .listen { padding: 5px 8px; margin: 7px 0 0 -8px; font-size: 13px; color: var(--muted) }
 .listen svg { width: 16px; height: 16px }
+.result + .answer { margin-top: 13px; color: inherit; max-width: 36em }
+footer small { word-break: keep-all }
+.result.search { padding-block: 14px 8px }
+.source { display: block; color: #273386; text-decoration: none; padding: 8px 0; font-size: 14px }
+.source + .source { border-top: 1px solid #e9ebf6 }
+.source:hover b { text-decoration: underline }
+.source span { display: block; color: var(--muted); font-size: 12px }
 footer { text-align: center; padding-bottom: max(22px, env(safe-area-inset-bottom)) }
 #status { font-size: 14px; min-height: 34px; color: var(--blue); padding: 4px 0 8px }
 #status.error { color: #af3150 }
@@ -46,6 +53,11 @@ input { padding: 8px 0 8px 15px; flex: 1; min-width: 0; outline: none }
 input::placeholder { color: #82899f }
 form button { border-radius: 50%; width: 44px; height: 44px; background: #eef0fb; color: var(--blue) }
 form button svg { width: 23px; height: 23px }
+#search { width: auto; padding: 0 13px; border-radius: 22px; color: #505a77; background: transparent; font-size: 14px; white-space: nowrap }
+#search svg { width: 19px; height: 19px }
+#search:hover { background: #f2f3ff }
+#search[aria-pressed=true] { color: #fff; background: var(--blue) }
+#search + input { padding-left: 4px }
 #send:enabled:hover { background: #dbdeff }
 #mic { width: 50px; height: 50px; background: linear-gradient(135deg,#4771f8,#6343e4); color: white }
 #mic:enabled:hover { box-shadow: 0 0 0 5px #ececff }
@@ -53,6 +65,8 @@ form button svg { width: 23px; height: 23px }
 .recording .stop { display: block }
 small { display: block; font-size: 12px; color: #737a91; margin-top: 14px }
 @media (max-width: 540px) {
+  #search { width: 36px; padding: 0; height: 36px }
+  #search span { display: none }
   header { padding: 15px 16px }
   .brand span,#clear span { display: none }
   .actions button { padding: 9px 11px; font-size: 13px }

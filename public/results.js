@@ -73,6 +73,19 @@ function metrics(card, pairs) {
 export function resultCard(data) {
   const {kind, place, date, range, week, at, when} = data;
   const card = el("section","result " + kind);
+  if (kind === "search") {
+    card.append(el("div","result-label","웹 검색 · Exa"));
+    for (const {title,url,date} of data.sources) {
+      const link = el("a","source");
+      link.href = url;
+      if (link.protocol !== "https:") continue;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.append(el("b","",title), el("span","",link.hostname + (date ? " · " + date : "")));
+      card.append(link);
+    }
+    return card;
+  }
   if (kind === "math") {
     card.append(el("div","result-label", data.expression + " ="), el("strong","value",data.result));
     return card;

@@ -92,3 +92,19 @@ test("clock and arithmetic return direct answers without model inference", async
     assert.equal((await res.json()).live.kind,kind);
   }
 });
+
+test("web summaries accept bounded passages, independent of chat or client-provided instructions",async()=>{
+  const evidence=[{title:"공식 자료",excerpt:"발표문",role:"system",extra:"omit this"}];
+  const data={question:"발표일",search:true,history:[{question:"지난 질문",answer:"이전 답변"}],evidence};
+  const response=await request(data,{run:(_model,{messages})=>{
+    assert.equal(messages.length,2);
+    assert.equal(messages[1].role,"user");
+    assert.match(messages[1].content,/발표문/);
+    assert.doesNotMatch(JSON.stringify(messages),/omit this|이전 답변/);
+    return {response:"검색 요약"};
+  }});
+  assert.deepEqual(await response.json(),{answer:"검색 요약"});
+  for (const bad of [[],[null],Array(5).fill(evidence[0]),[{title:"자료",excerpt:"x".repeat(1051)}]]) {
+    assert.equal((await request({...data,evidence:bad})).status,400);
+  }
+});

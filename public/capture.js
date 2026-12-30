@@ -19,30 +19,39 @@ export function userError(err) {
   return err.message;
 }
 
-async function transcribe(blob, signal) {
-  if (!blob.size) throw new Error("녹음된 소리가 없어요.");
-  const context = new OfflineAudioContext(1, 1, 16000);
-  const decoded = await context.decodeAudioData(await blob.arrayBuffer());
-  const samples = decoded.getChannelData(0);
-  if (samples.length < 3200) throw new Error("조금 더 길게 말씀해 주세요.");
-  const { text } = await post("transcribe", wav16k(samples), "audio/wav", signal);
+async function transcribe(samples, rate, signal) {
+  const context = new OfflineAudioContext(1, Math.ceil(samples.length * 16000 / rate), 16000);
+  const source = context.createBufferSource();
+  source.buffer = context.createBuffer(1,samples.length,rate);
+  source.buffer.copyToChannel(samples,0);
+  source.connect(context.destination);
+  source.start();
+  const pcm = (await context.startRendering()).getChannelData(0);
+  signal.throwIfAborted();
+  const { text } = await post("transcribe", wav16k(pcm), "audio/wav", signal);
   return text;
 }
 
-// Both pages use the browser's native recording format (including MP4 on Safari).
-// The only way to start capture is a local tap. A disconnected peer cannot resume it.
+export function listeningLabel({speaking,seconds,quiet}) {
+  if (!speaking) return "말씀해 주세요 · 3초 무음 후 전송 · 빨간 버튼으로 종료";
+  if (quiet) return "잠시 멈췄어요 · " + (3-quiet) + "초 뒤 전송";
+  return "듣고 있어요 · " + seconds + "초 남음";
+}
+
+// A tap on this device starts the session. A remote acknowledgement can only
+// finish a pending turn and cannot open a microphone by itself.
 export function microphone({ state, tick, question, error }) {
   let active;
-  function release(job) {
-    clearInterval(job.timer);
-    job.stream?.getTracks().forEach(track => track.stop());
-  }
   function cancel() {
-    if (!active) return;
     const job = active;
+    if (!job) return;
     active = null;
+    clearTimeout(job.timer);
     job.abort.abort();
-    release(job);
+    job.stream?.getTracks().forEach(track => track.stop());
+    job.node?.port.close();
+    job.node?.disconnect();
+    job.context?.close().catch(()=>{});
     state("idle");
   }
   function fail(job, err) {
@@ -50,48 +59,63 @@ export function microphone({ state, tick, question, error }) {
     cancel();
     error(userError(err), err.name);
   }
+  function listen(job) {
+    if (job !== active) return;
+    if (document.hidden) return cancel();
+    job.track.enabled = true;
+    job.node.port.postMessage("listen");
+    job.timer = setTimeout(() => fail(job,new Error("마이크 입력이 없어 대화를 종료했어요.")),65000);
+    state("listening");
+  }
+  async function receive(job,data) {
+    if (job !== active) return;
+    if (data.type === "tick") return tick(data);
+    if (data.type === "timeout") return fail(job,new Error("30초간 말소리가 없어 마이크를 껐어요."));
+    clearTimeout(job.timer);
+    job.track.enabled = false;
+    state("transcribing");
+    const {signal} = job.abort;
+    try {
+      job.timer = setTimeout(() => fail(job,new DOMException("Timeout","TimeoutError")),60000);
+      const text = await transcribe(data.samples,job.context.sampleRate,signal);
+      clearTimeout(job.timer);
+      if (job !== active) return;
+      state("waiting");
+      const ok = await question(text,signal);
+      if (job !== active) return;
+      if (!ok) return cancel();
+      // Let the last of the answer leave the speakers before listening again.
+      job.timer = setTimeout(()=>listen(job),350);
+    } catch (err) { fail(job,err); }
+  }
   async function toggle() {
-    if (active) {
-      if (active.recorder?.state === "recording") active.recorder.stop();
-      return;
+    if (active) return cancel();
+    if (!navigator.mediaDevices?.getUserMedia || !window.AudioWorkletNode || !window.OfflineAudioContext) {
+      return error("최신 Safari 또는 Chrome에서 마이크를 사용해 주세요.", "Unsupported");
     }
-    if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder || !window.OfflineAudioContext) {
-      return error("이 브라우저에서는 녹음할 수 없어요. Safari 또는 Chrome에서 열어 주세요.", "Unsupported");
-    }
-    const job = {abort:new AbortController()};
-    active = job;
+    const job = active = {abort:new AbortController()};
     state("permission");
     try {
-      job.stream = await navigator.mediaDevices.getUserMedia({ audio:{channelCount:1, echoCancellation:true} });
-      if (job !== active) return release(job);
-      const chunks = [];
-      const recorder = job.recorder = new MediaRecorder(job.stream);
-      recorder.ondataavailable = event => { if (event.data.size) chunks.push(event.data); };
-      recorder.onerror = () => fail(job, new Error("녹음에 실패했어요. 마이크를 확인해 주세요."));
-      recorder.onstop = async () => {
-        if (job !== active) return;
-        release(job);
-        state("transcribing");
-        job.timer = setTimeout(() => fail(job, new DOMException("Timeout", "TimeoutError")), 60000);
-        try {
-          const text = await transcribe(new Blob(chunks, {type:recorder.mimeType}), job.abort.signal);
-          if (job !== active) return;
-          clearTimeout(job.timer);
-          active = null;
-          state("idle");
-          question(text);
-        } catch (err) { fail(job, err); }
-      };
-      recorder.start();
-      state("listening");
-      const started = performance.now();
-      tick(30);
-      job.timer = setInterval(() => {
-        const left = 30 - Math.floor((performance.now()-started)/1000);
-        if (left > 0) tick(left);
-        else if (recorder.state === "recording") recorder.stop();
-      }, 250);
-    } catch (err) { fail(job, err); }
+      const context = job.context = new AudioContext();
+      await context.resume();
+      if (job !== active) return;
+      job.stream = await navigator.mediaDevices.getUserMedia({
+        audio:{channelCount:1, echoCancellation:true, noiseSuppression:false, autoGainControl:true}
+      });
+      if (job !== active) return job.stream.getTracks().forEach(track=>track.stop());
+      job.track = job.stream.getAudioTracks()[0];
+      job.track.onended = () => fail(job,new Error("마이크 연결이 종료됐어요."));
+      await context.audioWorklet.addModule("/voice-worklet.js");
+      if (job !== active) return;
+      const node = job.node = new AudioWorkletNode(context,"breeze-voice",{
+        channelCount:1,channelCountMode:"explicit",outputChannelCount:[1]
+      });
+      node.onprocessorerror = () => fail(job,new Error("음성 감지에 실패했어요. 마이크를 다시 켜 주세요."));
+      node.port.onmessage = ({data})=>receive(job,data);
+      context.createMediaStreamSource(job.stream).connect(node);
+      node.connect(context.destination);
+      listen(job);
+    } catch (err) { fail(job,err); }
   }
-  return { toggle, cancel };
+  return {toggle,cancel};
 }

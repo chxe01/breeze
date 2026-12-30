@@ -1,19 +1,23 @@
-import { microphone, post, userError } from "./capture.js";
+import { microphone, listeningLabel, post, userError } from "./capture.js";
 import { desktopPair } from "./pair.js";
 import { timerPanel } from "./timer.js";
 import { resultCard } from "./results.js";
+import { searchQuery, webAnswer } from "./search.js";
+import { voiceReader } from "./speech.js";
 
 const $ = (selector) => document.querySelector(selector);
 const welcome = $("#welcome"), chat = $("#chat"), status = $("#status");
 const input = $("#question"), mic = $("#mic"), send = $("#send"), sound = $("#sound");
-const synth = window.speechSynthesis;
+const search = $("#search");
+const reader = voiceReader(notice);
+const welcomeHelp = $("#welcome p").textContent;
 const history = [];
 const pair = $("#pair");
-let busy = false, recording = false, paired = false, reader, pending;
-let readAloud = !!synth;
+let busy = false, recording = false, paired = false, pending;
+let readAloud = true, searchNext = false, micStage = "idle";
 let phoneListening = false;
 const timer = timerPanel($("#timer"), () => {
-  if (readAloud && !recording && !phoneListening && !busy) speak("타이머가 끝났어요.");
+  if (readAloud && !recording && !phoneListening && !busy && micStage === "idle") reader.speak("타이머가 끝났어요.");
 });
 
 function notice(message = "", error = false) {
@@ -22,53 +26,38 @@ function notice(message = "", error = false) {
 }
 
 function update() {
-  input.disabled = busy || recording;
-  send.disabled = input.disabled || !input.value.trim();
-  pair.disabled = !paired && (busy || recording);
-  mic.disabled = busy;
+  const session = micStage !== "idle";
+  const locked = busy || session || phoneListening;
+  input.disabled = locked;
+  send.disabled = locked || !input.value.trim();
+  pair.disabled = !paired && locked;
+  mic.disabled = busy && !session;
   mic.classList.toggle("paired", paired);
-  mic.classList.toggle("recording", recording);
-  mic.title = paired ? "휴대폰 마이크 관리" : recording ? "녹음 종료 및 전송" : "녹음 시작 (최대 30초)";
+  mic.classList.toggle("recording", session);
+  mic.title = paired ? "휴대폰 마이크 관리" : session ? "음성 대화 종료" : "음성 대화 시작";
   mic.setAttribute("aria-label", mic.title);
-  $("#clear").disabled = busy || recording;
-  for (const b of document.querySelectorAll(".examples button, .listen")) b.disabled = busy || recording;
+  mic.setAttribute("aria-pressed", String(session));
+  $("#clear").disabled = locked;
+  for (const b of document.querySelectorAll(".examples button, .listen")) b.disabled = locked;
   sound.setAttribute("aria-pressed", String(readAloud));
-  sound.disabled = !synth;
+  search.disabled = busy || micStage === "transcribing";
+  search.setAttribute("aria-pressed",String(searchNext));
+  input.placeholder = searchNext ? "웹 검색어를 입력하세요" : "질문을 입력하세요";
 }
-
-function stopVoice() {
-  reader = null;
-  synth?.cancel();
-}
-
-function speak(text) {
-  if (!synth) return notice("이 브라우저에서는 소리 내어 읽기를 지원하지 않아요.", true);
-  stopVoice();
-  const speech = new SpeechSynthesisUtterance(text);
-  speech.lang = "ko-KR";
-  const voice = synth.getVoices().find(v => /^ko\b/i.test(v.lang));
-  if (voice) speech.voice = voice;
-  speech.onend = () => {
-    if (reader === speech) { reader = null; notice(); }
-  };
-  speech.onerror = () => {
-    if (reader === speech) {
-      reader = null;
-      notice("기기의 한국어 음성을 확인하고 ‘다시 듣기’를 눌러 주세요.", true);
-    }
-  };
-  reader = speech;
-  notice("답변을 읽고 있어요");
-  synth.speak(speech);
-}
-
+search.onclick = () => {
+  searchNext = !searchNext;
+  update();
+  if (!input.disabled) input.focus();
+};
 sound.onclick = () => {
   readAloud = !readAloud;
-  if (!readAloud && reader) { stopVoice(); notice(); }
+  if (readAloud) reader.prepare();
+  else if (reader.active) { reader.stop(); notice(); }
   update();
 };
 $("#clear").onclick = () => {
-  stopVoice();
+  reader.clear();
+  searchNext = false;
   history.length = 0;
   chat.replaceChildren();
   chat.hidden = true;
@@ -84,14 +73,19 @@ function add(text, role, live) {
   const message = document.createElement("div");
   message.className = role;
   const card = live && resultCard(live);
-  message.append(card || text);
-  if (role === "assistant" && synth) {
+  if (card) {
+    const answer = document.createElement("p");
+    answer.className = "answer";
+    answer.textContent = text;
+    message.append(card, answer);
+  } else message.textContent = text;
+  if (role === "assistant") {
     const play = document.createElement("button");
     play.className = "listen";
     const icon = sound.querySelector("svg").cloneNode(true);
     icon.querySelector(".off").remove();
     play.append(icon, "다시 듣기");
-    play.onclick = () => speak(text);
+    play.onclick = () => reader.speak(text);
     message.append(play);
   }
   chat.append(message);
@@ -99,18 +93,28 @@ function add(text, role, live) {
   return message;
 }
 
-async function submit(question, remote = false) {
+async function submit(question, remote = false, signal) {
   if (busy || recording) return;
-  stopVoice();
+  reader.stop();
+  if (readAloud) reader.prepare();
   busy = true;
   update();
   try {
     if (!question) return;
     if (!remote) input.value = "";
     pending = add(question, "user");
-    notice("답변을 준비하고 있어요…");
-    const local = timer(question);
-    const { answer, live } = local ?? await post("ask", JSON.stringify({ question, history }), "application/json");
+    const query = searchQuery(question,searchNext);
+    const local = query === null ? timer(question) : null;
+    notice(query !== null ? "웹에서 자료를 찾고 있어요…" : "답변을 준비하고 있어요…");
+    const timeout = AbortSignal.timeout(60000);
+    const deadline = signal ? AbortSignal.any([timeout,signal]) : timeout;
+    const ask = body => post("ask", JSON.stringify(body), "application/json", deadline);
+    const {answer,live} = local ?? (query === null ? await ask({question,history}) :
+      await webAnswer(query, async evidence => {
+        notice("검색 자료를 요약하고 있어요…");
+        return (await ask({question,search:true,evidence})).answer;
+      },fetch,signal));
+    searchNext = false;
     pending = null;
     add(answer, "assistant", live);
     if (!local) {
@@ -119,7 +123,10 @@ async function submit(question, remote = false) {
       if (history.length > 3) history.shift();
     }
     notice();
-    if (readAloud) speak(answer);
+    if (readAloud && !phoneListening) {
+      const playback = reader.speak(answer);
+      if (remote || signal) await playback;
+    }
     return true;
   } catch (err) {
     if (pending) {
@@ -128,7 +135,7 @@ async function submit(question, remote = false) {
       if (!remote || !input.value) input.value = question;
       if (!chat.childElementCount) { welcome.hidden = false; chat.hidden = true; }
     }
-    notice(userError(err), true);
+    if (!signal?.aborted) notice(userError(err), true);
     return false;
   } finally {
     busy = false;
@@ -152,52 +159,64 @@ const showPair = desktopPair({
     pair.classList.toggle("paired", connected);
     pair.querySelector("span").textContent = connected ? "휴대폰 연결됨" : "휴대폰 마이크";
     $("#welcome p").textContent = connected ?
-      "휴대폰에서 마이크를 누르고 말씀해 주세요." : "마이크를 누르고 말씀하거나 글로 질문해 보세요.";
+      "휴대폰에서 마이크를 누르고 말씀해 주세요." : welcomeHelp;
     update();
     if (!busy) notice(connected ? "휴대폰이 연결됐어요. 휴대폰에서 녹음을 시작하세요." : "휴대폰 연결을 종료했어요.");
   },
   progress(type) {
-    phoneListening = type === "listening";
+    phoneListening = type === "listening" || type === "transcribing";
+    update();
     if (busy || recording) return;
     if (type === "listening") {
-      stopVoice();
+      reader.stop();
       notice("휴대폰에서 듣고 있어요…");
     } else if (type === "transcribing") notice("휴대폰 음성을 글로 옮기고 있어요…");
     else if (type === "idle") notice();
   },
   async receive(text, notify) {
     phoneListening = false;
+    update();
     if (busy || recording) return notify("busy");
     notify("accepted");
     const ok = await submit(text, true);
     notify(ok ? "done" : "failed");
   }
 });
-pair.onclick = () => showPair();
+pair.onclick = () => { if (readAloud) reader.prepare(); showPair(); };
 
 const localMic = microphone({
   state(stage) {
+    micStage = stage;
     recording = stage === "listening";
-    busy = stage === "permission" || stage === "transcribing";
     if (stage === "permission") notice("마이크 사용을 허용해 주세요.");
     if (stage === "transcribing") notice("말씀을 글로 옮기고 있어요…");
     update();
   },
-  tick(left) { notice("듣고 있어요 · " + left + "초 남음 · 정지 버튼을 눌러 전송하세요"); },
-  question: text => submit(text),
+  tick(info) { notice(listeningLabel(info)); },
+  question: (text, signal) => submit(text, false, signal),
   error(message, name) {
     notice(message, true);
     if (name === "NotFoundError") showPair(true);
   }
 });
-
+function endConversation() {
+  if (micStage === "idle") return;
+  reader.stop();
+  localMic.cancel();
+  notice("음성 대화를 종료했어요.");
+}
 mic.onclick = () => {
   if (paired) return showPair();
-  stopVoice();
+  if (micStage !== "idle") return endConversation();
+  reader.stop();
+  if (readAloud) reader.prepare();
   localMic.toggle();
 };
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) endConversation();
+});
 window.addEventListener("pagehide", () => {
-  stopVoice();
+  reader.clear();
   localMic.cancel();
 });
 update();
@@ -230,7 +249,7 @@ draw(0);
 mic.addEventListener("click", () => {
   if (!welcome.hidden || recording) {
     function frame(now) {
-      if (welcome.hidden || reduced.matches || (!recording && !busy)) return draw(0);
+      if (welcome.hidden || reduced.matches || micStage === "idle") return draw(0);
       draw(now / 420);
       requestAnimationFrame(frame);
     }

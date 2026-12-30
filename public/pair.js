@@ -75,7 +75,7 @@ export function desktopPair({ change, receive, progress }) {
         paired = true;
         resetCode();
         heading.textContent = "휴대폰 마이크 연결됨";
-        detail.textContent = "휴대폰에서 마이크를 눌러 질문하세요. 연결은 최대 1시간 동안 유지됩니다.";
+        detail.textContent = "휴대폰 마이크를 한 번 켜면 3초 무음 후 전송해요. 연결은 최대 1시간 유지돼요.";
         action.textContent = "연결 해제";
         change(true);
         dialog.close();

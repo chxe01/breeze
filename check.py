@@ -64,8 +64,9 @@ def main():
     elif args.task == "tts":
         if args.out.exists() or args.out.suffix.lower() != ".wav":
             parser.error("새 WAV 파일 경로를 지정하세요.")
-        from tts import Supertonic
-        check_tts(Supertonic(args.model), args.text, args.out)
+        from tts import QWEN_MODEL, QwenVoice, Supertonic
+        engine = QwenVoice() if args.model in ("qwen3-tts-1.7b", QWEN_MODEL) else Supertonic(args.model)
+        check_tts(engine, args.text, args.out)
     else:
         from llm import Ollama
         client = Ollama(args.model)
