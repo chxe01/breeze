@@ -9,7 +9,11 @@ const $ = (selector) => document.querySelector(selector);
 const welcome = $("#welcome"), chat = $("#chat"), status = $("#status");
 const input = $("#question"), mic = $("#mic"), send = $("#send"), sound = $("#sound");
 const search = $("#search");
-const reader = voiceReader(notice);
+const reader = voiceReader(notice, reason => {
+  const note = $("#voice-status");
+  note.hidden = !reason;
+  note.textContent = reason ? reason + " · 기기 음성 사용 중 · ‘다시 듣기’로 Qwen 재시도" : "";
+});
 const welcomeHelp = $("#welcome p").textContent;
 const history = [];
 const pair = $("#pair");
@@ -85,7 +89,7 @@ function add(text, role, live) {
     const icon = sound.querySelector("svg").cloneNode(true);
     icon.querySelector(".off").remove();
     play.append(icon, "다시 듣기");
-    play.onclick = () => reader.speak(text);
+    play.onclick = () => reader.speak(text, true);
     message.append(play);
   }
   chat.append(message);

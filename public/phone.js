@@ -98,7 +98,7 @@ if (!/^[a-f0-9]{64}$/.test(invite)) {
       ready("한 번 누르면 말이 끝나고 3초 뒤에 전송해요. PC의 답변이 끝나면 다시 들어요.");
     } else if (finishTurn && type === "accepted") {
       clearTimeout(timeout);
-      timeout = setTimeout(() => disconnect("응답이 지연돼 연결을 종료했어요. PC에서 다시 연결해 주세요."),185000);
+      timeout = setTimeout(() => disconnect("응답이 지연돼 연결을 종료했어요. PC에서 다시 연결해 주세요."),210000);
       if (active) status.textContent = "PC에서 답변 중이에요. 끝나면 다시 들을게요.";
     } else if (finishTurn && ["done","busy","failed"].includes(type)) {
       clearTimeout(timeout);

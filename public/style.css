@@ -47,6 +47,7 @@ footer small { word-break: keep-all }
 footer { text-align: center; padding-bottom: max(22px, env(safe-area-inset-bottom)) }
 #status { font-size: 14px; min-height: 34px; color: var(--blue); padding: 4px 0 8px }
 #status.error { color: #af3150 }
+#voice-status { color: #874907; font-size: 13px; word-break: keep-all }
 form { background: white; padding: 9px; border: 1px solid #dcdff3; border-radius: 34px; gap: 7px; box-shadow: 0 8px 34px #36459111, 0 2px 6px #39448f05 }
 form:focus-within { border-color: #999bf7 }
 input { padding: 8px 0 8px 15px; flex: 1; min-width: 0; outline: none }

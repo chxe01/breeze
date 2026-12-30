@@ -84,25 +84,39 @@ test("no ungrounded answer when search fails",async()=>{
 });
 test("Qwen requests the Korean 1.7B Sohee preset and downloads only the returned same-origin WAV",async()=>{
   const host="https://qwen-qwen3-tts.hf.space";
-  const endpoint=host+"/gradio_api/call/generate_custom_voice";
+  const endpoint=host+"/gradio_api/queue/join";
   const id="a".repeat(32);
   let calls=0;
   function api(origin) {
     return async (url,opt)=>{
       calls++;
       assert.equal(opt.credentials,"omit");
+      if (url === host+"/config") return Response.json({dependencies:[{api_name:"generate_custom_voice",id:2}]});
       if (url === endpoint) {
         const {data}=JSON.parse(opt.body);
         assert.deepEqual(data.slice(0,3),["안녕하세요","Korean","Sohee"]);
         assert.equal(data[4],"1.7B");
         return Response.json({event_id:id});
       }
-      if (url===endpoint+"/"+id) return new Response('event: heartbeat\ndata: null\n\nevent: complete\ndata: '+JSON.stringify([{url:origin+"/gradio_api/file=/tmp/test.wav"}])+"\n\n");
+      if (url.startsWith(host+"/gradio_api/queue/data?session_hash=")) {
+        const event = {msg:"process_completed",event_id:id,success:true,output:{data:[{url:origin+"/gradio_api/file=/tmp/test.wav"}]}};
+        return new Response("data: "+JSON.stringify(event)+"\n\n");
+      }
       assert.equal(url,host+"/gradio_api/file=/tmp/test.wav");
       return new Response(new Uint8Array(75));
     };
   }
   assert.equal((await qwenVoice("안녕하세요",undefined,api(host))).byteLength,75);
   await assert.rejects(qwenVoice("안녕하세요",undefined,api("https://other.example")));
-  assert.equal(calls,5);
+  assert.equal(calls,7);
+});
+test("Qwen quota error in HTTP 200 stream is identified before downloading audio",async()=>{
+  const responses=[
+    Response.json({dependencies:[{api_name:"generate_custom_voice",id:2}]}),
+    Response.json({event_id:"job"}),
+    new Response('data: {"msg":"process_completed","event_id":"job","success":false,"output":{"error":"ZeroGPU quota exceeded"}}\n\n')
+  ];
+  await assert.rejects(qwenVoice("안녕하세요",undefined,async()=>responses.shift()),
+    e=>e.constructor.name==="QuotaError");
+  assert.equal(responses.length,0);
 });
